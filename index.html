@@ -1,0 +1,545 @@
+<title>ІР-мекенжай — 10-сынып</title>
+<style>
+  :root{
+    --bg:#14171b;
+    --bg-2:#191d22;
+    --panel:#1f242b;
+    --panel-2:#262c34;
+    --ink:#e5e9ed;
+    --ink-soft:#838d97;
+    --line:#313842;
+    --ethernet:#4a90d9;
+    --ethernet-soft:#16283c;
+    --led-green:#4fd67a;
+    --led-green-bg:#123322;
+    --led-amber:#f2b84b;
+    --led-amber-bg:#332a12;
+    --led-red:#f2665c;
+    --led-red-bg:#331b18;
+    --ring:#4a90d9;
+    --shadow:0 22px 50px -24px rgba(0,0,0,.7);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(55vw 40vh at 10% 0%, rgba(74,144,217,.08), transparent 60%),
+      linear-gradient(165deg, var(--bg), var(--bg-2));
+    color:var(--ink);
+    font-family:"Segoe UI","Helvetica Neue",Verdana,Tahoma,sans-serif;
+    padding:28px 16px 64px;overflow-x:hidden;
+  }
+  .mono{font-family:"Consolas","Courier New",monospace;}
+  .wrap{max-width:880px;margin:0 auto;}
+
+  .panel-outer{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:24px 20px 28px;}
+  @media (min-width:600px){ .panel-outer{padding:32px 34px 36px;} }
+
+  /* ---------- header ---------- */
+  .eyebrow{margin:0 0 8px;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ethernet);}
+  h1{margin:0 0 10px;font-size:clamp(1.25rem,3.6vw,1.8rem);font-weight:700;line-height:1.24;text-wrap:balance;color:var(--ink);}
+  .objective{margin:0 0 18px;font-size:.85rem;line-height:1.55;color:var(--ink-soft);max-width:60ch;}
+  .objective__code{color:var(--ethernet);font-weight:800;}
+
+  /* ---------- IP anatomy diagram ---------- */
+  .anatomy{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:9px;margin-bottom:20px;
+  }
+  .octet{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .octet__box{
+    background:var(--panel-2);border:1px solid var(--ethernet);border-radius:6px;
+    padding:8px 12px;font-weight:800;font-size:1.1rem;color:var(--ethernet);min-width:44px;text-align:center;
+  }
+  .octet__cap{font-size:.62rem;color:var(--ink-soft);letter-spacing:.03em;}
+  .dot{font-weight:800;color:var(--ink-soft);font-size:1.2rem;padding-bottom:16px;}
+  .anatomy__note{flex:1 1 200px;font-size:.78rem;color:var(--ink-soft);line-height:1.5;padding-left:10px;}
+
+  /* ---------- port status score ---------- */
+  .portbar{margin:20px 0 18px;}
+  .portbar__top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;flex-wrap:wrap;gap:6px;}
+  .portbar__label{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);}
+  .portbar__value{font-size:.84rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .ports{display:flex;flex-wrap:wrap;gap:4px;}
+  .port{width:16px;height:10px;border-radius:2px;background:var(--panel-2);border:1px solid var(--line);transition:all .2s ease;}
+  .port.on{background:var(--led-green);border-color:var(--led-green);box-shadow:0 0 6px var(--led-green);}
+  .port.err{background:var(--led-red);border-color:var(--led-red);box-shadow:0 0 6px var(--led-red);}
+  .resetlink{
+    font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;background:none;border:none;
+    color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px;margin-top:10px;padding:0;
+  }
+  .resetlink:hover{color:var(--led-red);}
+
+  /* ---------- segment tabs ---------- */
+  .segments{display:flex;gap:10px;margin:22px 0 18px;flex-wrap:wrap;}
+  .segtab{
+    font:inherit;font-weight:700;font-size:.82rem;cursor:pointer;
+    background:var(--panel-2);color:var(--ink-soft);border:1px solid var(--line);border-radius:8px;
+    padding:9px 14px;transition:all .18s ease;
+  }
+  .segtab.active{background:var(--ethernet);color:#0c1720;border-color:var(--ethernet);}
+  .segtab:focus-visible, .resetlink:focus-visible, .choice:focus-visible, .ledbtn:focus-visible, .navlink:focus-visible{
+    outline:2px solid var(--ring);outline-offset:2px;
+  }
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .items{display:flex;flex-direction:column;gap:14px;}
+
+  /* ---------- rack card ---------- */
+  .item{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:15px 16px 14px;border-left:3px solid var(--ethernet);}
+  .item__top{display:flex;gap:10px;margin-bottom:11px;}
+  .item__num{flex:none;font-size:.72rem;color:var(--ethernet);font-weight:700;}
+  .item__q{margin:0;font-weight:600;font-size:.96rem;line-height:1.46;color:var(--ink);}
+
+  .choices{display:grid;gap:8px;grid-template-columns:1fr;}
+  @media (min-width:560px){ .choices{grid-template-columns:1fr 1fr;} }
+  .choice{
+    text-align:left;font:inherit;font-size:.85rem;cursor:pointer;
+    background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;
+    padding:9px 11px;line-height:1.36;display:flex;gap:8px;align-items:flex-start;
+    transition:all .15s ease;
+  }
+  .choice__tag{flex:none;font-weight:800;color:var(--ink-soft);}
+  .choice:hover{border-color:var(--ethernet);}
+  .choice.tf{justify-content:center;text-align:center;font-weight:700;}
+  .choice.is-selected{border-width:1.5px;}
+  .choice.is-correct{background:var(--led-green-bg);border-color:var(--led-green);color:var(--led-green);}
+  .choice.is-wrong{background:var(--led-red-bg);border-color:var(--led-red);color:var(--led-red);}
+
+  /* ---------- LED toggle buttons ---------- */
+  .item__tools{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;}
+  .ledbtn{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:none;border:none;font:inherit;padding:2px;}
+  .ledbtn__box{width:10px;height:10px;border-radius:2px;background:var(--panel);border:1px solid var(--ink-soft);flex:none;transition:all .15s ease;}
+  .ledbtn__label{font-size:.79rem;font-weight:700;color:var(--ink-soft);}
+  .ledbtn.hint.is-on .ledbtn__box{background:var(--led-amber);border-color:var(--led-amber);box-shadow:0 0 6px var(--led-amber);}
+  .ledbtn.hint.is-on .ledbtn__label{color:var(--led-amber);}
+  .ledbtn.answer.is-on .ledbtn__box{background:var(--ethernet);border-color:var(--ethernet);box-shadow:0 0 6px var(--ethernet);}
+  .ledbtn.answer.is-on .ledbtn__label{color:var(--ethernet);}
+
+  .item__reveal{margin-top:10px;padding:9px 12px;font-size:.85rem;line-height:1.55;border-radius:6px;color:var(--ink);}
+  .item__reveal.hint{background:var(--led-amber-bg);}
+  .item__reveal.answer{background:var(--ethernet-soft);}
+
+  /* ---------- pager ---------- */
+  .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:20px;font-size:.84rem;color:var(--ink-soft);}
+  .navlink{font:inherit;font-weight:700;cursor:pointer;background:none;border:none;color:var(--ethernet);padding:4px;}
+  .navlink:disabled{opacity:.3;cursor:default;color:var(--ink-soft);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important;}
+  }
+</style>
+
+<div class="wrap">
+  <div class="panel-outer">
+
+    <p class="eyebrow">10-сынып · ЖМБ · 2-сабақ</p>
+    <h1>Компьютерлік желілердің жұмыс жасау принциптері. ІР-мекенжай</h1>
+    <p class="objective"><span class="objective__code">10.6.1.2</span> IP-мекенжайдың мақсатын және көрсетілуін түсіндіру</p>
+
+    <div class="anatomy">
+      <div class="octet"><span class="octet__box mono">192</span><span class="octet__cap">8 бит</span></div>
+      <span class="dot">.</span>
+      <div class="octet"><span class="octet__box mono">168</span><span class="octet__cap">8 бит</span></div>
+      <span class="dot">.</span>
+      <div class="octet"><span class="octet__box mono">1</span><span class="octet__cap">8 бит</span></div>
+      <span class="dot">.</span>
+      <div class="octet"><span class="octet__box mono">1</span><span class="octet__cap">8 бит</span></div>
+      <p class="anatomy__note">4 октет × 8 бит = 32 бит. Әр октет — 0-ден 255-ке дейінгі сан.</p>
+    </div>
+
+    <div class="portbar">
+      <div class="portbar__top">
+        <span class="portbar__label">Порт мәртебесі</span>
+        <span class="portbar__value mono" id="scoreText">0/17 белсенді</span>
+      </div>
+      <div class="ports" id="ports"></div>
+      <button class="resetlink" id="resetBtn" type="button">Портты қайта конфигурациялау</button>
+    </div>
+
+    <nav class="segments" role="tablist">
+      <button class="segtab active" id="tabBtn-mcq" data-tab="mcq" role="tab" aria-selected="true" type="button">Сегмент 1 · Сұрақтар (10)</button>
+      <button class="segtab" id="tabBtn-tf" data-tab="tf" role="tab" aria-selected="false" type="button">Сегмент 2 · Дұрыс / Бұрыс (7)</button>
+    </nav>
+
+    <main>
+      <section class="panel active" id="panel-mcq" role="tabpanel">
+        <div class="items" id="mcqCards"></div>
+        <div class="pager" id="mcqPager"></div>
+      </section>
+      <section class="panel" id="panel-tf" role="tabpanel">
+        <div class="items" id="tfCards"></div>
+        <div class="pager" id="tfPager"></div>
+      </section>
+    </main>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LETTERS = ["А","Ә","Б","В"];
+
+  var mcq = [
+    {
+      q:"IP-мекенжай дегеніміз не?",
+      options:["Компьютердің физикалық салмағы","Бағдарламаның атауы","Желідегі құрылғыны бірегей анықтайтын сандық мекенжай","Интернет провайдерінің аты"],
+      correct:2,
+      hint:"Бұл мекенжай құрылғыны қалай анықтайды — атымен бе, санмен бе?",
+      answer:"Жауабы — Б. IP-мекенжай — желідегі әрбір құрылғыны бірегей түрде анықтайтын сандық мекенжай."
+    },
+    {
+      q:"IPv4 мекенжайы неше октеттен (топтан) тұрады?",
+      options:["4","2","8","16"],
+      correct:0,
+      hint:"192.168.1.1 мекенжайында нүктемен бөлінген неше сан бар?",
+      answer:"Жауабы — А. IPv4 мекенжайы нүктемен бөлінген 4 октеттен тұрады."
+    },
+    {
+      q:"Әрбір октеттің мәні қандай аралықта болады?",
+      options:["0-ден 1000-ге дейін","1-ден 10-ға дейін","0-ден 9-ға дейін","0-ден 255-ке дейін"],
+      correct:3,
+      hint:"Октет 8 биттен тұрады, ол қанша әртүрлі мән бере алады?",
+      answer:"Жауабы — В. Әрбір октет 8 биттен тұрады, сондықтан мәні 0-ден 255-ке дейін болады."
+    },
+    {
+      q:"IP-мекенжайдың негізгі мақсаты не?",
+      options:["Файлдарды сығу","Желідегі құрылғыны анықтап, деректерді дұрыс жеткізу","Экран түсін өзгерту","Дыбыс сапасын жақсарту"],
+      correct:1,
+      hint:"Пошта мекенжайы хатты дұрыс жеткізуге көмектесе ме?",
+      answer:"Жауабы — Ә. IP-мекенжай құрылғыны анықтап, деректердің дәл сол құрылғыға жеткізілуін қамтамасыз етеді."
+    },
+    {
+      q:"127.0.0.1 мекенжайы қалай аталады?",
+      options:["Ашық мекенжай","Broadcast мекенжайы","Loopback (өз-өзіне сілтеу) мекенжайы","Провайдер мекенжайы"],
+      correct:2,
+      hint:"Бұл мекенжай құрылғының өзіне қарай бағытталады.",
+      answer:"Жауабы — Б. 127.0.0.1 — құрылғының өз-өзіне сілтеу (loopback) мекенжайы."
+    },
+    {
+      q:"Жеке (private) IP-мекенжай мен ашық (public) IP-мекенжайдың айырмашылығы неде?",
+      options:["Жеке мекенжай тек жергілікті желіде, ашық мекенжай интернетте қолданылады","Айырмашылығы жоқ","Ашық мекенжай тек ойындарда қолданылады","Жеке мекенжай интернетте ғана жұмыс істейді"],
+      correct:0,
+      hint:"Қайсысы тек үй/кеңсе желісінде, қайсысы бүкіл интернетте көрінеді?",
+      answer:"Жауабы — А. Жеке IP тек жергілікті желіде, ал ашық IP интернетте көрінеді және қолданылады."
+    },
+    {
+      q:"Динамикалық (dynamic) IP-мекенжай дегеніміз не?",
+      options:["Ешқашан өзгермейтін мекенжай","Тек серверлерге арналған мекенжай","Қолмен жазылатын мекенжай","Әр қосылғанда провайдер автоматты түрде беретін, өзгеруі мүмкін мекенжай"],
+      correct:3,
+      hint:"«Динамикалық» сөзі өзгермелілікті білдіре ме?",
+      answer:"Жауабы — В. Динамикалық IP — провайдер автоматты түрде беретін, уақыт өте өзгеруі мүмкін мекенжай."
+    },
+    {
+      q:"IP-мекенжайдың дотталған ондық (dotted decimal) түрде көрсетілуі нені білдіреді?",
+      options:["Мекенжай тек әріптерден тұрады","4 сан нүктелермен бөлініп жазылады (мысалы, 192.168.1.1)","Мекенжай тек екілік түрде жазылады","Мекенжай ешқашан жазылмайды"],
+      correct:1,
+      hint:"192.168.1.1 үлгісін еске түсір.",
+      answer:"Жауабы — Ә. Дотталған ондық түрі — 4 санды нүктелермен бөліп жазу (мысалы, 192.168.1.1)."
+    },
+    {
+      q:"IPv4 мен IPv6 мекенжайларының басты айырмашылығы неде?",
+      options:["Екеуі де бірдей ұзындықта","IPv6 тек ойындарға арналған","IPv6 ұзындығы көбірек, мекенжай саны әлдеқайда көп","IPv4 әрдайым жылдамырақ"],
+      correct:2,
+      hint:"IPv6 неге шығарылды — IPv4 мекенжайлары жетіспей қалғаннан кейін бе?",
+      answer:"Жауабы — Б. IPv6 ұзындығы көбірек, сондықтан әлдеқайда көп мекенжай бере алады."
+    },
+    {
+      q:"Роутердің әкімшілік панеліне кіру үшін көбіне қандай мекенжай қолданылады?",
+      options:["Жергілікті (жеке) IP-мекенжай, мысалы 192.168.1.1","Кез келген веб-сайт атауы","Тек MAC-мекенжай","Тек домен атауы"],
+      correct:0,
+      hint:"Роутерге үй желісі ішінен қалай кіреміз?",
+      answer:"Жауабы — А. Роутердің әкімшілік панеліне көбіне жергілікті IP-мекенжай арқылы кіреді (мысалы, 192.168.1.1)."
+    }
+  ];
+
+  var tf = [
+    {q:"IP-мекенжай желідегі құрылғыны анықтау үшін қажет емес.", correct:false,
+     hint:"IP-мекенжай құрылғыны қалай анықтайды?", answer:"Бұрыс. IP-мекенжай желідегі құрылғыны анықтау үшін қажет."},
+    {q:"IPv4 мекенжайы нүктемен бөлінген 4 октеттен тұрады.", correct:true,
+     hint:"192.168.1.1 үлгісін еске түсір.", answer:"Дұрыс. IPv4 мекенжайы 4 октеттен, нүктелермен бөлінген түрде жазылады."},
+    {q:"127.0.0.1 — құрылғының өз-өзіне сілтеу (loopback) мекенжайы.", correct:true,
+     hint:"Бұл мекенжай құрылғының өзіне қарай бағытталады.", answer:"Дұрыс. 127.0.0.1 — loopback мекенжайы."},
+    {q:"Әрбір октеттің мәні шектеусіз, кез келген санды қабылдай алады.", correct:false,
+     hint:"Октет 8 биттен тұрады, шегі бар ма?", answer:"Бұрыс. Әрбір октеттің мәні 0-ден 255-ке дейін ғана болады."},
+    {q:"Жеке IP-мекенжай негізінен жергілікті желіде қолданылады.", correct:true,
+     hint:"Жеке IP қайда көрінеді — тек үй желісінде ме?", answer:"Дұрыс. Жеке IP-мекенжай негізінен жергілікті желіде қолданылады."},
+    {q:"Динамикалық IP-мекенжай ешқашан өзгермейді.", correct:false,
+     hint:"«Динамикалық» сөзі өзгермелілікті білдіре ме?", answer:"Бұрыс. Динамикалық IP уақыт өте өзгеруі мүмкін."},
+    {q:"IPv4 мен IPv6 арасында айырмашылық жоқ, олар бірдей.", correct:false,
+     hint:"IPv6 неге шығарылды?", answer:"Бұрыс. IPv6 ұзындығы көбірек және әлдеқайда көп мекенжай санын қамтамасыз етеді."}
+  ];
+
+  var PAGE_SIZE_MCQ = 5;
+  var PAGE_SIZE_TF = 4;
+  var TOTAL = mcq.length + tf.length;
+
+  var state = {
+    mcqSel: mcq.map(function(){return null;}),
+    tfSel: tf.map(function(){return null;}),
+    mcqHint: mcq.map(function(){return false;}),
+    mcqAns: mcq.map(function(){return false;}),
+    tfHint: tf.map(function(){return false;}),
+    tfAns: tf.map(function(){return false;}),
+    mcqPage: 0,
+    tfPage: 0
+  };
+
+  function buildPorts(){
+    var el = document.getElementById("ports");
+    for(var i=0;i<TOTAL;i++){
+      var p = document.createElement("span");
+      p.className = "port";
+      el.appendChild(p);
+    }
+  }
+
+  function itemState(i){
+    if(i < mcq.length){
+      var sel = state.mcqSel[i];
+      if(sel === null || sel === undefined) return "none";
+      return sel === mcq[i].correct ? "ok" : "bad";
+    } else {
+      var j = i - mcq.length;
+      var tsel = state.tfSel[j];
+      if(tsel === null || tsel === undefined) return "none";
+      return tsel === tf[j].correct ? "ok" : "bad";
+    }
+  }
+
+  function updateScore(){
+    var s = 0;
+    var ports = document.querySelectorAll(".port");
+    for(var i=0;i<TOTAL;i++){
+      var st = itemState(i);
+      if(st === "ok") s++;
+      ports[i].className = "port" + (st === "ok" ? " on" : st === "bad" ? " err" : "");
+    }
+    document.getElementById("scoreText").textContent = s + "/" + TOTAL + " белсенді";
+  }
+
+  function buildMcqItem(item, i){
+    var el = document.createElement("article");
+    el.className = "item";
+
+    var top = document.createElement("div");
+    top.className = "item__top";
+    var num = document.createElement("span");
+    num.className = "item__num mono";
+    num.textContent = "PORT-" + (i+1 < 10 ? "0"+(i+1) : (i+1));
+    var q = document.createElement("p");
+    q.className = "item__q";
+    q.textContent = item.q;
+    top.appendChild(num); top.appendChild(q);
+    el.appendChild(top);
+
+    var choices = document.createElement("div");
+    choices.className = "choices";
+    item.options.forEach(function(text, oi){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice";
+      var tag = document.createElement("span");
+      tag.className = "choice__tag";
+      tag.textContent = LETTERS[oi] + ")";
+      var label = document.createElement("span");
+      label.textContent = text;
+      b.appendChild(tag); b.appendChild(label);
+      applyOptState(b, oi, item, state.mcqSel[i]);
+      b.addEventListener("click", function(){
+        state.mcqSel[i] = oi;
+        Array.prototype.forEach.call(choices.children, function(child, ci){
+          applyOptState(child, ci, item, oi);
+        });
+        updateScore();
+      });
+      choices.appendChild(b);
+    });
+    el.appendChild(choices);
+
+    el.appendChild(buildTools(i, item, state.mcqHint, state.mcqAns));
+    return el;
+  }
+
+  function applyOptState(btn, oi, item, selected){
+    btn.classList.remove("is-selected","is-correct","is-wrong");
+    if(selected === null || selected === undefined) return;
+    if(oi === selected){
+      btn.classList.add("is-selected");
+      btn.classList.add(oi === item.correct ? "is-correct" : "is-wrong");
+    } else if(oi === item.correct){
+      btn.classList.add("is-correct");
+    }
+  }
+
+  function buildTfItem(item, i){
+    var el = document.createElement("article");
+    el.className = "item";
+
+    var top = document.createElement("div");
+    top.className = "item__top";
+    var num = document.createElement("span");
+    num.className = "item__num mono";
+    num.textContent = "PORT-" + (i+1 < 10 ? "0"+(i+1) : (i+1));
+    var q = document.createElement("p");
+    q.className = "item__q";
+    q.textContent = item.q;
+    top.appendChild(num); top.appendChild(q);
+    el.appendChild(top);
+
+    var choices = document.createElement("div");
+    choices.className = "choices";
+    [["Дұрыс ✓", true], ["Бұрыс ✕", false]].forEach(function(pair){
+      var text = pair[0], val = pair[1];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice tf";
+      b.textContent = text;
+      applyTfState(b, item, val, state.tfSel[i]);
+      b.addEventListener("click", function(){
+        state.tfSel[i] = val;
+        Array.prototype.forEach.call(choices.children, function(child, ci){
+          applyTfState(child, item, [true,false][ci], val);
+        });
+        updateScore();
+      });
+      choices.appendChild(b);
+    });
+    el.appendChild(choices);
+
+    el.appendChild(buildTools(i, item, state.tfHint, state.tfAns));
+    return el;
+  }
+
+  function applyTfState(btn, item, ownVal, selected){
+    btn.classList.remove("is-selected","is-correct","is-wrong");
+    if(selected === null || selected === undefined) return;
+    if(ownVal === selected){
+      btn.classList.add("is-selected");
+      btn.classList.add(ownVal === item.correct ? "is-correct" : "is-wrong");
+    } else if(ownVal === item.correct){
+      btn.classList.add("is-correct");
+    }
+  }
+
+  function buildTools(i, item, hintArr, ansArr){
+    var wrap = document.createElement("div");
+    var row = document.createElement("div");
+    row.className = "item__tools";
+
+    function makeLed(kind, label, arr, box){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ledbtn " + kind + (arr[i] ? " is-on" : "");
+      var box2 = document.createElement("span");
+      box2.className = "ledbtn__box";
+      var lab = document.createElement("span");
+      lab.className = "ledbtn__label";
+      lab.textContent = label;
+      btn.appendChild(box2); btn.appendChild(lab);
+      btn.addEventListener("click", function(){
+        arr[i] = !arr[i];
+        btn.classList.toggle("is-on", arr[i]);
+        box.hidden = !arr[i];
+      });
+      return btn;
+    }
+
+    var hintBox = document.createElement("div");
+    hintBox.className = "item__reveal hint";
+    hintBox.textContent = item.hint;
+    hintBox.hidden = !hintArr[i];
+
+    var ansBox = document.createElement("div");
+    ansBox.className = "item__reveal answer";
+    ansBox.textContent = item.answer;
+    ansBox.hidden = !ansArr[i];
+
+    row.appendChild(makeLed("hint", "Кеңес", hintArr, hintBox));
+    row.appendChild(makeLed("answer", "Жауап", ansArr, ansBox));
+
+    wrap.appendChild(row);
+    wrap.appendChild(hintBox);
+    wrap.appendChild(ansBox);
+    return wrap;
+  }
+
+  function renderPage(kind){
+    var isMcq = kind === "mcq";
+    var data = isMcq ? mcq : tf;
+    var pageSize = isMcq ? PAGE_SIZE_MCQ : PAGE_SIZE_TF;
+    var page = isMcq ? state.mcqPage : state.tfPage;
+    var container = document.getElementById(isMcq ? "mcqCards" : "tfCards");
+    var pagerEl = document.getElementById(isMcq ? "mcqPager" : "tfPager");
+
+    var pageCount = Math.ceil(data.length / pageSize);
+    var start = page * pageSize;
+    var end = Math.min(start + pageSize, data.length);
+
+    container.innerHTML = "";
+    for(var i = start; i < end; i++){
+      container.appendChild(isMcq ? buildMcqItem(data[i], i) : buildTfItem(data[i], i));
+    }
+
+    pagerEl.innerHTML = "";
+    if(pageCount > 1){
+      var prev = document.createElement("button");
+      prev.type = "button";
+      prev.className = "navlink";
+      prev.textContent = "‹ алдыңғы";
+      prev.disabled = page === 0;
+      prev.addEventListener("click", function(){
+        if(isMcq){ state.mcqPage--; } else { state.tfPage--; }
+        renderPage(kind);
+      });
+
+      var readout = document.createElement("span");
+      readout.textContent = (page+1) + " / " + pageCount;
+
+      var next = document.createElement("button");
+      next.type = "button";
+      next.className = "navlink";
+      next.textContent = "келесі ›";
+      next.disabled = page === pageCount - 1;
+      next.addEventListener("click", function(){
+        if(isMcq){ state.mcqPage++; } else { state.tfPage++; }
+        renderPage(kind);
+      });
+
+      pagerEl.appendChild(prev);
+      pagerEl.appendChild(readout);
+      pagerEl.appendChild(next);
+    }
+  }
+
+  function switchTab(target){
+    ["mcq","tf"].forEach(function(k){
+      var isTarget = k === target;
+      document.getElementById("tabBtn-" + k).classList.toggle("active", isTarget);
+      document.getElementById("tabBtn-" + k).setAttribute("aria-selected", isTarget ? "true" : "false");
+      document.getElementById("panel-" + k).classList.toggle("active", isTarget);
+    });
+  }
+
+  document.getElementById("tabBtn-mcq").addEventListener("click", function(){ switchTab("mcq"); });
+  document.getElementById("tabBtn-tf").addEventListener("click", function(){ switchTab("tf"); });
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    state.mcqSel = mcq.map(function(){return null;});
+    state.tfSel = tf.map(function(){return null;});
+    renderPage("mcq");
+    renderPage("tf");
+    updateScore();
+  });
+
+  buildPorts();
+  renderPage("mcq");
+  renderPage("tf");
+  updateScore();
+})();
+</script>
